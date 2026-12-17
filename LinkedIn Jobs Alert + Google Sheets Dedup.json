@@ -1,0 +1,861 @@
+{
+  "name": "LinkedIn Jobs Alert + Google Sheets Dedup",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "96b36398-e4f3-4622-883e-c33ccda28c23",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        32,
+        -448
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "url": "https://rss.app/feeds/hQTdu6hfQIizr4yu.xml",
+        "options": {}
+      },
+      "id": "1e359bd6-b95f-41b4-9a97-307e854b607f",
+      "name": "Read LinkedIn Jobs RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        256,
+        -448
+      ],
+      "disabled": true,
+      "notes": "ضع هنا رابط RSS الذي أنشأته لبحث وظائف LinkedIn عبر خدمة مثل rss.app أو أي RSS generator مشابه."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "message",
+              "value": "=🚀 *New LinkedIn Job Found*\n\n*Title:* {{$json.title || 'N/A'}}\n*Company:* {{$json.creator || $json.author || 'N/A'}}\n*Published:* {{$json.isoDate || $json.pubDate || 'N/A'}}\n\n🔗 *Apply here:*\n{{$json.link}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "39bd7e62-1cb4-4980-8929-3bce2507d099",
+      "name": "Format Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        -448
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "chatId": "655018980",
+        "text": "={{$json.message}}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "a9f89635-6e08-4f23-be98-ef3f00903013",
+      "name": "Send to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        624,
+        -448
+      ],
+      "webhookId": "2f829137-6477-40ba-9830-72c9ddd78f9b",
+      "credentials": {
+        "telegramApi": {
+          "id": "qyWVgnsV6m7dQuiM",
+          "name": "Telegram account"
+        }
+      },
+      "disabled": true,
+      "notes": "اختر Telegram credential الخاص بك بعد الاستيراد، ثم ضع Chat ID الصحيح."
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1aEmrKsSirKpYPiPPjJRur80C-Lu3JvAJ5Rj1slQtjcs",
+          "mode": "list",
+          "cachedResultName": "jobalert",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aEmrKsSirKpYPiPPjJRur80C-Lu3JvAJ5Rj1slQtjcs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aEmrKsSirKpYPiPPjJRur80C-Lu3JvAJ5Rj1slQtjcs/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "c8ec4365-688c-4863-994f-1949c1990626",
+      "name": "Load Sent Jobs Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -512,
+        -32
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DEBy7HsBewl7EX5u",
+          "name": "Google Sheets account"
+        }
+      },
+      "disabled": true,
+      "notes": "قبل أول تشغيل أنشئ Google Sheet فيه تبويب اسمه SentJobs وبداخله هذه الأعمدة في الصف الأول: Title, Company, Published, Link, JobId, SentAt, Source"
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "Title",
+              "value": "={{ $json.title || 'N/A' }}"
+            },
+            {
+              "name": "Company",
+              "value": "={{ $json.creator || $json.author || 'N/A' }}"
+            },
+            {
+              "name": "Published",
+              "value": "={{ $json.isoDate || $json.pubDate || '' }}"
+            },
+            {
+              "name": "Link",
+              "value": "={{ $json.link || '' }}"
+            },
+            {
+              "name": "JobId",
+              "value": "={{ $json.link.split('-').pop() }}"
+            },
+            {
+              "name": "SentAt",
+              "value": "={{ $now.toISO() }}"
+            },
+            {
+              "name": "Source",
+              "value": "LinkedIn RSS"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e0435efa-73c1-4638-9485-105739512114",
+      "name": "Normalize Job Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        -32
+      ],
+      "disabled": true,
+      "notes": "ترتيب الحقول بحيث تتطابق مع أعمدة Google Sheet."
+    },
+    {
+      "parameters": {
+        "jsCode": "const jobs = $input.all();\n\n// الروابط المخزنة سابقًا في Google Sheet\nconst sentLinks = new Set(\n  $items(\"Load Sent Jobs Sheet\")\n    .map(item => (item.json.Link || '').trim())\n    .filter(link => link !== '')\n);\n\n// فلترة الوظائف الجديدة فقط\nconst newJobs = jobs.filter(job => {\n  const link = (job.json.Link || '').trim();\n  return link && !sentLinks.has(link);\n});\n\nreturn newJobs;"
+      },
+      "id": "91ecb494-bacf-45a3-b7f8-be857e29cc7f",
+      "name": "Filter New Jobs Only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        -32
+      ],
+      "disabled": true,
+      "notes": "يتحقق من Google Sheet: إذا كانت الوظيفة موجودة مسبقًا فلن يتم إرسالها."
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1aEmrKsSirKpYPiPPjJRur80C-Lu3JvAJ5Rj1slQtjcs",
+          "mode": "list",
+          "cachedResultName": "jobalert",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aEmrKsSirKpYPiPPjJRur80C-Lu3JvAJ5Rj1slQtjcs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aEmrKsSirKpYPiPPjJRur80C-Lu3JvAJ5Rj1slQtjcs/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $('Normalize Job Data').item.json.Title }}",
+            "jobid": "={{ $('Normalize Job Data').item.json.JobId }}",
+            "link": "={{ $('Normalize Job Data').item.json.Link }}",
+            "date": "={{ $('Normalize Job Data').item.json.SentAt }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "jobid",
+              "displayName": "jobid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "link",
+              "displayName": "link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "f89cb216-90ef-4e27-bf3b-4f28b890cd2c",
+      "name": "Log Sent Job to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        1200,
+        -32
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DEBy7HsBewl7EX5u",
+          "name": "Google Sheets account"
+        }
+      },
+      "disabled": true,
+      "notes": "يسجل كل وظيفة تم إرسالها في Google Sheet حتى لا يعيد إرسالها لاحقًا."
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "bc135f74-ff1e-421e-86ec-aa0d7afc38e5",
+      "name": "Schedule Trigger1",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -752,
+        -32
+      ],
+      "disabled": true,
+      "notes": "يشغل الورك فلو كل ساعة. تستطيع تعديل الفترة كما تريد."
+    },
+    {
+      "parameters": {
+        "url": "https://rss.app/feeds/hQTdu6hfQIizr4yu.xml",
+        "options": {}
+      },
+      "id": "5902cdea-ceb1-4e04-86f3-076ab50a9761",
+      "name": "Read LinkedIn Jobs RSS1",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        -272,
+        -32
+      ],
+      "disabled": true,
+      "notes": "ضع هنا رابط RSS الخاص ببحث وظائف LinkedIn."
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "message",
+              "value": "=🚀 *New LinkedIn Job Found*\n\n*Title:* {{$json.Title}}\n*Company:* {{$json.Company}}\n*Published:* {{$json.Published || 'N/A'}}\n\n🔗 *Apply here:*\n{{$json.Link}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "416f34b2-bd4a-4e74-be87-1221e16bca66",
+      "name": "Format Message1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        640,
+        -32
+      ],
+      "disabled": true,
+      "notes": "صياغة الرسالة قبل إرسالها إلى تيليجرام."
+    },
+    {
+      "parameters": {
+        "chatId": "655018980",
+        "text": "={{$json.message}}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "279f1e68-1c43-4b48-94e3-cdd923f36a6d",
+      "name": "Send to Telegram1",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        -32
+      ],
+      "webhookId": "2f829137-6477-40ba-9830-72c9ddd78f9b",
+      "credentials": {
+        "telegramApi": {
+          "id": "qyWVgnsV6m7dQuiM",
+          "name": "Telegram account"
+        }
+      },
+      "disabled": true,
+      "notes": "اختر Telegram credential الخاص بك ثم ضع Chat ID الصحيح."
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1aEmrKsSirKpYPiPPjJRur80C-Lu3JvAJ5Rj1slQtjcs",
+          "mode": "list",
+          "cachedResultName": "jobalert",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aEmrKsSirKpYPiPPjJRur80C-Lu3JvAJ5Rj1slQtjcs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aEmrKsSirKpYPiPPjJRur80C-Lu3JvAJ5Rj1slQtjcs/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "567ce677-da14-41fa-8759-3777786fe837",
+      "name": "Load Sent Jobs Sheet1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -448,
+        -704
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DEBy7HsBewl7EX5u",
+          "name": "Google Sheets account"
+        }
+      },
+      "notes": "قبل أول تشغيل أنشئ Google Sheet فيه تبويب اسمه SentJobs وبداخله هذه الأعمدة في الصف الأول: Title, Company, Published, Link, JobId, SentAt, Source"
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "Title",
+              "value": "={{ $json.title || 'N/A' }}"
+            },
+            {
+              "name": "Company",
+              "value": "={{ $json.creator || $json.author || 'N/A' }}"
+            },
+            {
+              "name": "Published",
+              "value": "={{ $json.isoDate || $json.pubDate || '' }}"
+            },
+            {
+              "name": "Link",
+              "value": "={{ $json.link || '' }}"
+            },
+            {
+              "name": "JobId",
+              "value": "={{ $json.link.split('-').pop() }}"
+            },
+            {
+              "name": "SentAt",
+              "value": "={{ $now.toISO() }}"
+            },
+            {
+              "name": "Source",
+              "value": "LinkedIn RSS"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bb7f82b6-de2a-42a3-a0c9-110f5e248835",
+      "name": "Normalize Job Data1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        32,
+        -704
+      ],
+      "notes": "ترتيب الحقول بحيث تتطابق مع أعمدة Google Sheet."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Jobs from RSS\nconst jobs = $input.all();\n\n// Jobs already stored in Google Sheet\nconst sentJobs = $items(\"Load Sent Jobs Sheet1\").map(item => item.json.JobId);\n\n// Filter new jobs\nconst newJobs = jobs.filter(job => {\n  const id = job.json.JobId;\n  return !sentJobs.includes(id);\n});\n\n// return only new jobs\nreturn newJobs;"
+      },
+      "id": "aad049bd-d2d8-4ad9-aaad-b55dd9fe5be5",
+      "name": "Filter New Jobs Only1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -704
+      ],
+      "notes": "يتحقق من Google Sheet: إذا كانت الوظيفة موجودة مسبقًا فلن يتم إرسالها."
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1aEmrKsSirKpYPiPPjJRur80C-Lu3JvAJ5Rj1slQtjcs",
+          "mode": "list",
+          "cachedResultName": "jobalert",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aEmrKsSirKpYPiPPjJRur80C-Lu3JvAJ5Rj1slQtjcs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aEmrKsSirKpYPiPPjJRur80C-Lu3JvAJ5Rj1slQtjcs/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $('Normalize Job Data1').item.json.Title }}",
+            "jobid": "={{ $('Normalize Job Data1').item.json.JobId }}",
+            "link": "={{ $('Normalize Job Data1').item.json.Link }}",
+            "date": "={{ $('Normalize Job Data1').item.json.SentAt }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "jobid",
+              "displayName": "jobid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "link",
+              "displayName": "link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "79471efb-587a-4da6-8abb-355855cf7c76",
+      "name": "Log Sent Job to Sheet1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        992,
+        -704
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DEBy7HsBewl7EX5u",
+          "name": "Google Sheets account"
+        }
+      },
+      "notes": "يسجل كل وظيفة تم إرسالها في Google Sheet حتى لا يعيد إرسالها لاحقًا."
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "b9b55bd7-ff3c-4b20-bf82-ebc05c151bd7",
+      "name": "Schedule Trigger2",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -688,
+        -704
+      ],
+      "notes": "يشغل الورك فلو كل ساعة. تستطيع تعديل الفترة كما تريد."
+    },
+    {
+      "parameters": {
+        "url": "https://rss.app/feeds/hQTdu6hfQIizr4yu.xml",
+        "options": {}
+      },
+      "id": "769fb234-43ef-4a00-afb1-3fe429bbd208",
+      "name": "Read LinkedIn Jobs RSS2",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        -208,
+        -704
+      ],
+      "notes": "ضع هنا رابط RSS الخاص ببحث وظائف LinkedIn."
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "message",
+              "value": "=🚀 *New LinkedIn Job Found*\n\n*Title:* {{$json.Title}}\n*Company:* {{$json.Company}}\n*Published:* {{$json.Published || 'N/A'}}\n\n🔗 *Apply here:*\n{{$json.Link}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "11298397-db47-46d8-9abb-99439105b08c",
+      "name": "Format Message2",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        512,
+        -704
+      ],
+      "notes": "صياغة الرسالة قبل إرسالها إلى تيليجرام."
+    },
+    {
+      "parameters": {
+        "chatId": "655018980",
+        "text": "={{$json.message}}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "13435363-28fe-49a4-9dcd-89503c14b377",
+      "name": "Send to Telegram2",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        752,
+        -704
+      ],
+      "webhookId": "2f829137-6477-40ba-9830-72c9ddd78f9b",
+      "credentials": {
+        "telegramApi": {
+          "id": "qyWVgnsV6m7dQuiM",
+          "name": "Telegram account"
+        }
+      },
+      "notes": "اختر Telegram credential الخاص بك ثم ضع Chat ID الصحيح."
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read LinkedIn Jobs RSS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read LinkedIn Jobs RSS": {
+      "main": [
+        [
+          {
+            "node": "Format Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Message": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Sent Jobs Sheet": {
+      "main": [
+        [
+          {
+            "node": "Read LinkedIn Jobs RSS1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Job Data": {
+      "main": [
+        [
+          {
+            "node": "Filter New Jobs Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter New Jobs Only": {
+      "main": [
+        [
+          {
+            "node": "Format Message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger1": {
+      "main": [
+        [
+          {
+            "node": "Load Sent Jobs Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read LinkedIn Jobs RSS1": {
+      "main": [
+        [
+          {
+            "node": "Normalize Job Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Message1": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to Telegram1": {
+      "main": [
+        [
+          {
+            "node": "Log Sent Job to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Sent Jobs Sheet1": {
+      "main": [
+        [
+          {
+            "node": "Read LinkedIn Jobs RSS2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Job Data1": {
+      "main": [
+        [
+          {
+            "node": "Filter New Jobs Only1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter New Jobs Only1": {
+      "main": [
+        [
+          {
+            "node": "Format Message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger2": {
+      "main": [
+        [
+          {
+            "node": "Load Sent Jobs Sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read LinkedIn Jobs RSS2": {
+      "main": [
+        [
+          {
+            "node": "Normalize Job Data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Message2": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to Telegram2": {
+      "main": [
+        [
+          {
+            "node": "Log Sent Job to Sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "02be5190-6c49-4a4c-8343-56e81ffd55d7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ba3bed1d7805a14924f852fba8b5c6c940333f1ffd3621b67930e562a6874d1c"
+  },
+  "id": "dGzPuYgMNq5WcdvR",
+  "tags": [
+    {
+      "updatedAt": "2026-03-08T09:30:50.054Z",
+      "createdAt": "2026-03-08T09:30:50.054Z",
+      "id": "EwOnGsXOX4iatvaj",
+      "name": "Beginner"
+    },
+    {
+      "updatedAt": "2026-03-08T09:30:50.007Z",
+      "createdAt": "2026-03-08T09:30:50.007Z",
+      "id": "Kbrempt1KPV2kHWR",
+      "name": "LinkedIn"
+    },
+    {
+      "updatedAt": "2026-03-08T09:30:50.060Z",
+      "createdAt": "2026-03-08T09:30:50.060Z",
+      "id": "YPvY5hYirVtNsTu7",
+      "name": "Telegram"
+    },
+    {
+      "updatedAt": "2026-03-08T11:05:25.717Z",
+      "createdAt": "2026-03-08T11:05:25.717Z",
+      "id": "wHcjptY38jrnSyOM",
+      "name": "Google Sheets"
+    }
+  ]
+}

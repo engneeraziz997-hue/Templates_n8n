@@ -1,0 +1,436 @@
+{
+  "name": "vapi",
+  "nodes": [
+    {
+      "parameters": {
+        "amount": 3
+      },
+      "id": "07a0c0b7-5524-4bc6-8824-0ceff55612b8",
+      "name": "Wait 3s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -608,
+        528
+      ],
+      "webhookId": "2254f43e-aa4c-4181-bd7e-4b4cf8399828"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.vapi.ai/call/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 02487355-c908-42ed-b030-23de1e53f8a7"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"assistantId\": \"22d1ceb0-7702-4484-a670-bff007356133\",\n  \"assistantOverrides\": {\n    \"variableValues\": {\n      \"first_name\": \"{{ $json.first_name }}\",\n      \"type\": \"{{ $json.type }}\",\n      \"instructions\": \"{{ $json.instructions }}\",\n      \"call_purpose\": \"{{ $json.call_purpose }}\",\n      \"response_style\": \"{{ $json.response_style }}\",\n      \"tone\": \"{{ $json.tone }}\",\n      \"pause_between_sentences\": \"{{ $json.pause_between_sentences }}\",\n      \"fallback_response\": \"{{ $json.fallback_response }}\"\n    }\n  },\n  \"customer\": {\n    \"number\": \"{{ $json.phone_number }}\",\n    \"name\": \"{{ $json.first_name }}\"\n  },\n  \"phoneNumberId\": \"bc703b74-9202-4fac-90fb-5ce2334b784d\"\n}\n",
+        "options": {}
+      },
+      "id": "0f694337-4ef6-4070-8ac2-2c727b6e865b",
+      "name": "Phone Call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1280,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "60e036f1-1320-418d-ac8a-86e3349da08e",
+              "name": "response",
+              "value": "={{ $json.analysis.summary }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "73568f41-0eec-46c2-b95c-ebca5212a2a3",
+      "name": "Set Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -608,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.vapi.ai/call/{{ $json.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 02487355-c908-42ed-b030-23de1e53f8a7"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3c120484-9fc1-4441-afd8-b647c1d80cb9",
+      "name": "Call Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1056,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "3ea6e246-4cc2-4351-a07b-d2d4b61359f9",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "=ended",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f0103b85-9dad-4fd1-9fa8-486238a975f2",
+      "name": "Ongoing Call",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.1,
+      "position": [
+        -832,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "VAPI AI Phone Call Request",
+        "formDescription": "Submit customer information to initiate an AI-powered phone call via VAPI",
+        "formFields": {
+          "values": [
+            {
+              "fieldName": "first_name",
+              "fieldLabel": "First Name",
+              "requiredField": true
+            },
+            {
+              "fieldName": "phone_number",
+              "fieldLabel": "Phone Number",
+              "requiredField": true
+            },
+            {
+              "fieldName": "type",
+              "fieldLabel": "Type"
+            },
+            {
+              "fieldName": "instructions",
+              "fieldLabel": "Instructions",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldName": "call_purpose",
+              "fieldLabel": "Call Purpose"
+            },
+            {
+              "fieldName": "response_style",
+              "fieldLabel": "Response Style"
+            },
+            {
+              "fieldName": "tone",
+              "fieldLabel": "Tone"
+            },
+            {
+              "fieldName": "pause_between_sentences",
+              "fieldLabel": "Pause Between Sentences"
+            },
+            {
+              "fieldName": "fallback_response",
+              "fieldLabel": "Fallback Response",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Initiate Call"
+        }
+      },
+      "id": "fec9dc93-c14d-497f-8715-be5f8dbd488f",
+      "name": "VAPI Call Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.4,
+      "position": [
+        -1728,
+        576
+      ],
+      "webhookId": "949ccff8-5c33-49bb-a6b5-cbe7c51499d9"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "sqmm4u84hxQVNH6t",
+          "mode": "list",
+          "cachedResultName": "CallLog",
+          "cachedResultUrl": "/projects/5d4aB7Cs2cKuXFXp/datatables/sqmm4u84hxQVNH6t"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "first_name": "={{ $json.first_name }}",
+            "phone_number": "={{ $json.phone_number }}",
+            "type": "={{ $json.type }}",
+            "instructions": "={{ $json.instructions }}",
+            "call_purpose": "={{ $json.call_purpose }}",
+            "response_style": "={{ $json.response_style }}",
+            "tone": "={{ $json.tone }}",
+            "pause_between_sentences": "={{ $json.pause_between_sentences }}",
+            "fallback_response": "={{ $json.fallback_response }}",
+            "submittedAt": "={{ $json.submittedAt }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "first_name",
+              "displayName": "first_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "phone_number",
+              "displayName": "phone_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "type",
+              "displayName": "type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "instructions",
+              "displayName": "instructions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "call_purpose",
+              "displayName": "call_purpose",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "response_style",
+              "displayName": "response_style",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tone",
+              "displayName": "tone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pause_between_sentences",
+              "displayName": "pause_between_sentences",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "fallback_response",
+              "displayName": "fallback_response",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "submittedAt",
+              "displayName": "submittedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "043e4b47-cf06-4f21-8d92-0f33e5196806",
+      "name": "Store Form Submissions",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1504,
+        576
+      ]
+    }
+  ],
+  "pinData": {
+    "VAPI Call Form": [
+      {
+        "json": {
+          "first_name": "shaheen",
+          "phone_number": "+966544828482",
+          "type": "Contact",
+          "instructions": "Tell him that the caller loves his courses",
+          "call_purpose": "Express appreciation for his courses",
+          "response_style": "concise",
+          "tone": "friendly",
+          "pause_between_sentences": "short",
+          "fallback_response": "'m not sure, but I'll check with Damian and get back to you.",
+          "submittedAt": "2026-01-14T08:01:07.373+03:00",
+          "formMode": "test"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Wait 3s": {
+      "main": [
+        [
+          {
+            "node": "Call Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phone Call": {
+      "main": [
+        [
+          {
+            "node": "Call Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Status": {
+      "main": [
+        [
+          {
+            "node": "Ongoing Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ongoing Call": {
+      "main": [
+        [
+          {
+            "node": "Wait 3s",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "VAPI Call Form": {
+      "main": [
+        [
+          {
+            "node": "Store Form Submissions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Form Submissions": {
+      "main": [
+        [
+          {
+            "node": "Phone Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "e80395e1-51e5-4b88-a855-98a2db3b2e1a",
+  "meta": {
+    "instanceId": "4512788ad986d4a9b6ca7e10ee56d1787e59ee80c41eb7f6570173771e2cfce0"
+  },
+  "id": "eUf-UoxE9Q70T5neuGSUM",
+  "tags": []
+}
